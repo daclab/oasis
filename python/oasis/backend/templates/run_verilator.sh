@@ -14,8 +14,9 @@ rm -f mem_*.out
 # Same flags as Calyx's fud2 (verilator.rhai): --binary implies --timing (needed for the
 # testbench clock); -fno-inline keeps the hierarchy that $readmemh(mem_N.mem) refers to.
 # -j 0: compile the generated C++ with all cores.  TODO(verify): -j 0 needs Verilator >= 5.
+# VERILATOR_THREADS sets the number of threads in the generated simulator.
 "@@VERILATOR@@" "@@DESIGN_SV@@" tb.sv --trace --binary --top-module toplevel -fno-inline \
-  -Wno-fatal -j 0 -Mdir verilator_obj > verilator_build.log 2>&1 \
+  -Wno-fatal -j 0 --threads "${VERILATOR_THREADS:-1}" -Mdir verilator_obj > verilator_build.log 2>&1 \
   || { echo "verilator build failed; see $PWD/verilator_build.log" >&2; exit 1; }
 
 ./verilator_obj/Vtoplevel \
