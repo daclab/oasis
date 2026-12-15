@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 # OASIS C++ part: oasis-opt and OASIS MLIR passes.
 #
 # Backend side only: built against CIRCT's LLVM/MLIR, never against torch-mlir.

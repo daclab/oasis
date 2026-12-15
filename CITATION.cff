@@ -1,8 +1,13 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 cff-version: 1.2.0
 message: "If you use OASIS in your research, please cite this software."
 type: software
 title: "OASIS: Open Infrastructure for Automated Synthesis of AI Models to Hardware"
 authors:
+  - family-names: Gazi
+    given-names: Md Mahfuzul Haque
   - family-names: Ahmed
     given-names: Md Rubel
     affiliation: Louisiana Tech University
@@ -15,8 +20,8 @@ authors:
     given-names: Hao
     affiliation: University of Central Florida
     email: hao.zheng@ucf.edu
-version: 0.3.1
-date-released: "2026-11-23"
+version: 0.4.0
+date-released: "2026-12-15"
 repository-code: "https://github.com/daclab/oasis"
 url: "https://github.com/daclab/oasis"
 license: MIT

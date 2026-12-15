@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Hex memory files: exact round trips and robust parsing of $writememh dumps."""
 
 import numpy as np

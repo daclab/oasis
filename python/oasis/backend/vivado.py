@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Vivado: write xsim/synthesis scripts, run them, and parse their logs and reports.
 
 OASIS writes plain bash + Tcl scripts so the same run can be repeated by hand:

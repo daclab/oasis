@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Reference (golden) outputs from eager PyTorch, and comparison against hardware results."""
 
 from __future__ import annotations

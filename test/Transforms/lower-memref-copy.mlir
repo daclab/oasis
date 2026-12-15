@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Md Mahfuzul Haque Gazi
+// SPDX-License-Identifier: MIT
+
 // RUN: oasis-opt %s --oasis-lower-memref-copy | FileCheck %s
 // RUN: oasis-opt %s --oasis-lower-memref-copy --lower-affine --fold-memref-alias-ops --lower-affine | FileCheck %s --check-prefix=FOLDED
 

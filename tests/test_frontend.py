@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Frontend: PyTorch -> linalg -> scf hand-off IR. Skipped without torch_mlir."""
 
 import pytest

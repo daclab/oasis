@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Check the emitted arithmetic against an independent exponential reference."""
 
 import numpy as np

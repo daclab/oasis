@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Frontend-only scalar f32 exponential approximation and HardFloat square root hand-off.
 
 Evaluate the degree-10 Taylor polynomial at x/128 using Horner's rule, then

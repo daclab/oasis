@@ -1,3 +1,8 @@
+<!--
+Copyright (c) 2026 Md Mahfuzul Haque Gazi
+SPDX-License-Identifier: MIT
+-->
+
 # Calyx/HardFloat divider handshake repair
 
 ## Failure and evidence

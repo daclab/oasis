@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Export a PyTorch model to linalg-on-tensors MLIR text with torch-mlir's FX importer."""
 
 from __future__ import annotations

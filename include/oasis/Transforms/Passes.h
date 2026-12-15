@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Md Mahfuzul Haque Gazi
+// SPDX-License-Identifier: MIT
+
 //===- Passes.h - OASIS transformation passes -------------------*- C++ -*-===//
 
 #ifndef OASIS_TRANSFORMS_PASSES_H

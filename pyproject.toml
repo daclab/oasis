@@ -1,10 +1,13 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "oasis"
-version = "0.3.1"
+version = "0.4.0"
 description = "OASIS: lower PyTorch models to synthesizable RTL via MLIR and CIRCT"
 readme = "README.md"
 license = { text = "MIT" }

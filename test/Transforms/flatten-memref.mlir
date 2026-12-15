@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Md Mahfuzul Haque Gazi
+// SPDX-License-Identifier: MIT
+
 // RUN: oasis-opt %s --oasis-flatten-memref --split-input-file | FileCheck %s
 // RUN: oasis-opt %s --oasis-flatten-memref --canonicalize --split-input-file | FileCheck %s --check-prefix=CANON
 

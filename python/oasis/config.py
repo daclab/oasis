@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Load toolchain and pipeline configuration (TOML files + environment overrides)."""
 
 from __future__ import annotations

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """numpy <-> hex memory files read by $readmemh and written by $writememh.
 
 Each memory is a flat array of `width`-bit words (memories are flattened before Calyx), one

@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Md Mahfuzul Haque Gazi
+// SPDX-License-Identifier: MIT
+
 module std_divSqrtFN #(
     parameter expWidth = 8,
     parameter sigWidth = 24,

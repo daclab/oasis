@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Benchmark registry: which model class to build and the shapes of its inputs.
 
 Model files (models/<suite>/<name>.py) contain only the torch.nn.Module.

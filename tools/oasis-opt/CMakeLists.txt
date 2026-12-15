@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 add_llvm_executable(oasis-opt oasis-opt.cpp)
 llvm_update_compile_flags(oasis-opt)
 target_link_libraries(oasis-opt

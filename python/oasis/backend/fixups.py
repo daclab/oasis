@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Text fix-ups between CIRCT's Calyx export and the Calyx compiler.
 
 Each fix-up takes the previous stage's file and writes a corrected copy. They work on text

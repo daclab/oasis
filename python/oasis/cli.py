@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """OASIS command line.
 
 oasis compile gemm      PyTorch -> MLIR -> Calyx -> NN_design.sv (+ inputs.npz, golden.npy),

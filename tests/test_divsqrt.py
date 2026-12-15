@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Pinned Calyx divider repair: guard checks and a short real RTL regression."""
 
 import subprocess

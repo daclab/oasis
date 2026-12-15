@@ -1,6 +1,13 @@
+/*
+ * Copyright (c) 2026 Md Mahfuzul Haque Gazi
+ *
+ * SPDX-License-Identifier: MIT
+ * See LICENSE at the repository root.
+ */
+
 //===- LowerMemrefCopy.cpp - memref.copy -> affine loop nests -------------===//
 //
-// Ported from flux-opt's lower-memref-copy-to-affine (From-Algorithm-to-RTL).
+// Lower static memref copies to nested affine loads and stores.
 //
 //===----------------------------------------------------------------------===//
 

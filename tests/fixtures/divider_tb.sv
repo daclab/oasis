@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Md Mahfuzul Haque Gazi
+// SPDX-License-Identifier: MIT
+
 module divider_tb;
   logic clk = 0;
   always #5 clk = ~clk;

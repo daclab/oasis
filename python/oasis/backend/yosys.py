@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Yosys: an open-source alternative to Vivado synthesis (cell counts and netlist, no timing).
 
 `synth_xilinx -family <yosys_family>` maps the kernel to Xilinx primitives, `stat -json`

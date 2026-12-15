@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Generic stage plumbing: numbered dumps, logs, errors that name the failing stage."""
 
 from __future__ import annotations

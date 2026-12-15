@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Which Calyx memory holds which kernel argument.
 
 Parsed from the Calyx MLIR written by hlstool (NN_calyx.mlir) as plain text, so no MLIR

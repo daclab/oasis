@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Benchmark loading.
 
 Model files (models/<suite>/<name>.py) contain only a torch.nn.Module class, like

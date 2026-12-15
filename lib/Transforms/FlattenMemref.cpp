@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 Md Mahfuzul Haque Gazi
+ *
+ * SPDX-License-Identifier: MIT
+ * See LICENSE at the repository root.
+ */
+
 //===- FlattenMemref.cpp - memref<AxBxC...> -> memref<N> -------------------===//
 //
 // Correct replacement for CIRCT's flatten-memref (wrong addresses for rank >= 3).

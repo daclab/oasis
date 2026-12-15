@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """ResNet-18's building blocks, separately, so each can be simulated in reasonable time."""
 
 import torch

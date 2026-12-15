@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Minimal reproductions for the softmax row-maximum bug seen in `attention`."""
 
 import torch

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Benchmark registry, seeded inputs and golden outputs. No toolchain needed."""
 
 import numpy as np

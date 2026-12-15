@@ -1,10 +1,16 @@
+<!--
+Copyright (c) 2026 Md Mahfuzul Haque Gazi
+SPDX-License-Identifier: MIT
+-->
+
 # OASIS
 
 **Open Infrastructure for Automated Synthesis of AI Models to Hardware**
 
 OASIS is an open-source compiler that lowers PyTorch models to synthesizable RTL for FPGAs and ASICs. It is built on [MLIR](https://mlir.llvm.org/) and [CIRCT](https://circt.llvm.org/), and it keeps the whole flow inside a multi-level IR stack instead of handing generated C/C++ to a high-level synthesis (HLS) tool. The project aims to give users with little or no hardware optimization experience a simple, push-button workflow for turning AI models into optimized hardware accelerators.
 
-> **Status: early development (v0.3.1).** GEMM, ReLU, FFNN, and K3MM small-size RTL simulations passed against PyTorch using Verilator 5.052 on 2026-10-09. Yosys is the default synthesis backend and exports a gate-level netlist; Vivado is selectable with `--synth-tool vivado`. Netlist simulation remains pending. Interfaces and pass pipelines will change.
+> **Status: early development (v0.4.0).** GEMM, ReLU, FFNN, and K3MM small-size RTL simulations passed against PyTorch using Verilator 5.052 on 2026-10-09. Yosys is the default synthesis backend and exports a gate-level netlist; Vivado is selectable with `--synth-tool vivado`. Netlist simulation remains pending. Interfaces and pass pipelines will change.
+> v0.4.0 adds f32 LayerNorm using Berkeley HardFloat square root and division, and enables the pre-LayerNorm transformer block. Both small RTL benchmarks passed against PyTorch with the v0 pipeline and Verilator 5.052 on 2026-12-15.
 
 ---
 
@@ -165,7 +171,8 @@ Passing benchmarks are listed first, followed by work in progress. Each group is
 | `attention` | f32 | Multi-head self-attention (from Stream-HLS); weights as memories | **PASS** |
 | `gelu` | f32 | GELU(x + y) | **WIP** |
 | `resnet18` | f32 | Full ResNet-18; 32×32 (`small`) or 224×224 (`large`) input images | **WIP** |
-| `transformer_block` | f32 | LayerNorm + attention + LayerNorm + feed-forward (ReLU), residuals | **WIP** |
+| `layer_norm` | f32 | Standalone affine LayerNorm using Berkeley HardFloat | **PASS** |
+| `transformer_block` | f32 | LayerNorm + attention + LayerNorm + feed-forward (ReLU), residuals | **PASS** |
 | `tiny_llm` | f32 | Decoder-only LLM: token/position embeddings, 2 causal blocks, LM head; input = token ids | **WIP** |
 
 **PASS** refers to small-size RTL simulation checked against PyTorch; **WIP** denotes work in progress. Recorded v0 pipeline results used Verilator 5.052: GEMM, ReLU, FFNN, and K3MM on 2026-10-09; small attention on 2026-10-21 (0/512 mismatches). Medium attention and attention synthesis remain unverified. Synthesized-netlist simulation remains pending.

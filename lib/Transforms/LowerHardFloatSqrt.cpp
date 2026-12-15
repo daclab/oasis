@@ -1,3 +1,12 @@
+/*
+ * Copyright (c) 2026 Md Mahfuzul Haque Gazi
+ *
+ * SPDX-License-Identifier: MIT
+ * See LICENSE at the repository root.
+ */
+
+// Restore marked scalar f32 square-root calls as math.sqrt for CIRCT.
+
 #include "oasis/Transforms/Passes.h"
 #include "mlir/Dialect/Func/IR/FuncOps.h"
 #include "mlir/Dialect/Math/IR/Math.h"

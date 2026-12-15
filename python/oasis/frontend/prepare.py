@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Model preparation before export: inference rewrites and weights-as-arguments.
 
 Registry entries (models/data.py) list steps under "prepare"; they run in order on the

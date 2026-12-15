@@ -1,3 +1,10 @@
+/*
+ * Copyright (c) 2026 Md Mahfuzul Haque Gazi
+ *
+ * SPDX-License-Identifier: MIT
+ * See LICENSE at the repository root.
+ */
+
 //===- oasis-opt.cpp - OASIS optimizer driver -----------------------------===//
 //
 // The OASIS passes plus the upstream MLIR passes the backend pipeline uses.

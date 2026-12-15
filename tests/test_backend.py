@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Testbench/script generation and Vivado report parsing. Never runs Vivado."""
 
 import json

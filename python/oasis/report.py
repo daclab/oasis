@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """report.json: one summary per compiled benchmark (simulation, check, synthesis)."""
 
 from __future__ import annotations

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Generate the simulation directory: tb.sv, memory init files, memory map."""
 
 from __future__ import annotations

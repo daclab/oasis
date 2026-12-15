@@ -1,3 +1,6 @@
+// Copyright (c) 2026 Md Mahfuzul Haque Gazi
+// SPDX-License-Identifier: MIT
+
 //===- Passes.td - OASIS transformation passes -------------*- tablegen -*-===//
 
 #ifndef OASIS_TRANSFORMS_PASSES
@@ -15,9 +18,7 @@ def LowerMemrefCopy : Pass<"oasis-lower-memref-copy", "::mlir::func::FuncOp"> {
     and `lower-affine` afterwards to fold the subviews into plain index
     arithmetic on the underlying buffer.
 
-    Ported from flux-opt's `lower-memref-copy-to-affine`
-    (From-Algorithm-to-RTL/my-pass). Only static, identically shaped
-    source/target memrefs are supported.
+    Only static, identically shaped source/target memrefs are supported.
   }];
   let dependentDialects = ["::mlir::affine::AffineDialect",
                            "::mlir::memref::MemRefDialect"];

@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 # Pinned versions of every external dependency, as installed and verified on 2026-10-06
 # (pytest 44 passed, check-oasis 2/2, Verilator `oasis check` PASS for gemm/relu/ffnn/increment).
 # Python packages are also pinned for pip in config/constraints.txt; keep the two in sync

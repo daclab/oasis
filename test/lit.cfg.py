@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 # lit configuration for OASIS C++ pass tests (FileCheck).
 import os
 

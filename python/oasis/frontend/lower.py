@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Run frontend MLIR pass lists (linalg-on-tensors -> scf/memref/arith).
 
 Two runners, selected by [frontend].runner in config/toolchain.toml:

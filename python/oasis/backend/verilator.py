@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Verilator: write the simulation script (an alternative to Vivado xsim).
 
 Same testbench (tb.sv), memory files and checks as xsim; Verilator compiles the RTL to

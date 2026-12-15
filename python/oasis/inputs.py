@@ -1,3 +1,6 @@
+# Copyright (c) 2026 Md Mahfuzul Haque Gazi
+# SPDX-License-Identifier: MIT
+
 """Seeded input generation for benchmarks (shapes come from models/data.py)."""
 
 from __future__ import annotations
