@@ -16,8 +16,9 @@ import subprocess
 from pathlib import Path
 
 from oasis.config import Toolchain
-from oasis.frontend.approx_math import PASS_NAME, approximate_math
 from oasis.stages import StageError
+
+PASS_NAME = "oasis-approx-math"
 
 
 def pipeline_string(passes: list[str]) -> str:
@@ -25,7 +26,7 @@ def pipeline_string(passes: list[str]) -> str:
     return f"builtin.module({','.join(passes)})"
 
 
-def run_inprocess(mlir_text: str, passes: list[str], stage: str) -> str:
+def _run_torch_passes(mlir_text: str, passes: list[str], stage: str) -> str:
     """Parse `mlir_text`, run `passes` with torch-mlir's PassManager, return the result."""
     try:
         from torch_mlir import ir
@@ -37,17 +38,7 @@ def run_inprocess(mlir_text: str, passes: list[str], stage: str) -> str:
         ctx.allow_unregistered_dialects = False
         try:
             module = ir.Module.parse(mlir_text)
-            pending = []
-            for name in passes:
-                if name == PASS_NAME:
-                    if pending:
-                        PassManager.parse(pipeline_string(pending)).run(module.operation)
-                        pending = []
-                    approximate_math(module)
-                else:
-                    pending.append(name)
-            if pending:
-                PassManager.parse(pipeline_string(pending)).run(module.operation)
+            PassManager.parse(pipeline_string(passes)).run(module.operation)
         except Exception as e:  # MLIR raises MLIRError / ValueError with diagnostics
             raise StageError(stage, str(e)) from e
         return str(module)
@@ -55,28 +46,13 @@ def run_inprocess(mlir_text: str, passes: list[str], stage: str) -> str:
 
 def run_mlir_opt(mlir_text: str, passes: list[str], stage: str, tool: str, log: Path) -> str:
     """Run `passes` with an external mlir-opt binary."""
-    if PASS_NAME in passes:
-        # The custom rewrite uses the frontend wheel's IR API in both runners.
-        # External passes still run with the configured frontend binary.
-        index = passes.index(PASS_NAME)
-        before = passes[:index]
-        after = passes[index + 1 :]
-        logs = []
-        if before:
-            mlir_text = run_mlir_opt(mlir_text, before, stage, tool, log)
-            logs.append(log.read_text())
-        mlir_text = run_inprocess(mlir_text, [PASS_NAME], stage)
-        logs.append(f"frontend Python rewrite: {PASS_NAME}\n")
-        if after:
-            mlir_text = run_mlir_opt(mlir_text, after, stage, tool, log)
-            logs.append(log.read_text())
-        log.write_text("\n".join(logs))
-        return mlir_text
     cmd = [tool, f"--pass-pipeline={pipeline_string(passes)}"]
     proc = subprocess.run(cmd, input=mlir_text, capture_output=True, text=True, check=False)
     log.write_text(f"$ {' '.join(cmd)}\n\n{proc.stderr}")
     if proc.returncode != 0:
-        raise StageError(stage, f"{Path(tool).name} exited with {proc.returncode}", log)
+        diagnostic = proc.stderr.strip().splitlines()
+        detail = f": {diagnostic[0]}" if diagnostic else ""
+        raise StageError(stage, f"{Path(tool).name} exited with {proc.returncode}{detail}", log)
     return proc.stdout
 
 
@@ -84,10 +60,40 @@ def run_frontend_passes(
     mlir_text: str, passes: list[str], stage: str, toolchain: Toolchain, log: Path
 ) -> str:
     """Dispatch to the configured frontend runner."""
-    if toolchain.frontend_runner == "inprocess":
-        log.write_text(f"inprocess pipeline: {pipeline_string(passes)}\n")
-        return run_inprocess(mlir_text, passes, stage)
-    if toolchain.frontend_runner == "mlir-opt":
-        tool = toolchain.resolve("frontend_mlir_opt")
-        return run_mlir_opt(mlir_text, passes, stage, tool, log)
-    raise StageError(stage, f"unknown [frontend].runner '{toolchain.frontend_runner}'")
+    if toolchain.frontend_runner not in ("inprocess", "mlir-opt"):
+        raise StageError(stage, f"unknown [frontend].runner '{toolchain.frontend_runner}'")
+
+    def standard_passes(text, names):
+        if not names:
+            return text
+        if toolchain.frontend_runner == "mlir-opt":
+            return run_mlir_opt(text, names, stage, toolchain.resolve("frontend_mlir_opt"), log)
+        log.write_text(f"inprocess pipeline: {pipeline_string(names)}\n")
+        return _run_torch_passes(text, names, stage)
+
+    if PASS_NAME not in passes:
+        return standard_passes(mlir_text, passes)
+
+    native = toolchain.resolve("frontend_oasis_opt")
+    logs = []
+    pending = []
+    try:
+        for name in passes:
+            if name != PASS_NAME:
+                pending.append(name)
+                continue
+            if pending:
+                mlir_text = standard_passes(mlir_text, pending)
+                logs.append(log.read_text())
+                pending.clear()
+            mlir_text = run_mlir_opt(mlir_text, [PASS_NAME], stage, native, log)
+            logs.append(log.read_text())
+        if pending:
+            mlir_text = standard_passes(mlir_text, pending)
+            logs.append(log.read_text())
+    except StageError:
+        if log.exists():
+            log.write_text("".join([*logs, log.read_text()]))
+        raise
+    log.write_text("".join(logs))
+    return mlir_text

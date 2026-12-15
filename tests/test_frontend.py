@@ -6,6 +6,7 @@
 import pytest
 
 from oasis.cli import main
+from oasis.config import load_toolchain
 from oasis.stages import StageError, check_handoff, ops_used
 
 HANDOFF = ["builtin", "func", "scf", "memref", "arith"]
@@ -30,6 +31,8 @@ module {
 
 def test_gemm_frontend_e2e(tmp_path):
     pytest.importorskip("torch_mlir")
+    if not load_toolchain().available("frontend_oasis_opt"):
+        pytest.skip("native frontend optimizer not configured")
     out = tmp_path / "gemm"
     assert main(["compile", "gemm", "--out", str(out), "--stop-after", "scf"]) == 0
 
@@ -59,6 +62,8 @@ def test_gemm_frontend_e2e(tmp_path):
 def test_ported_benchmarks_reach_handoff(bench, tmp_path):
     """From-Algorithm-to-RTL benchmarks lower to scf/memref/arith."""
     pytest.importorskip("torch_mlir")
+    if not load_toolchain().available("frontend_oasis_opt"):
+        pytest.skip("native frontend optimizer not configured")
     out = tmp_path / bench
     assert main(["compile", bench, "--out", str(out), "--stop-after", "scf"]) == 0
     handoff = (out / "03_scf.mlir").read_text()

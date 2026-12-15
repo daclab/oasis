@@ -6,8 +6,22 @@
 import numpy as np
 import pytest
 
-from oasis.frontend.lower import run_inprocess, run_mlir_opt
+from oasis.config import Toolchain, load_toolchain
+from oasis.frontend.lower import run_frontend_passes
 from oasis.stages import StageError, check_handoff
+
+
+def run_native(source, passes, stage):
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    toolchain = load_toolchain()
+    if not toolchain.available("frontend_oasis_opt"):
+        pytest.skip("native frontend optimizer not configured")
+    with TemporaryDirectory() as directory:
+        return run_frontend_passes(
+            source, passes, stage, toolchain, Path(directory) / "frontend.log"
+        )
 
 
 def evaluate_math(values, operation="exp"):
@@ -20,7 +34,7 @@ def evaluate_math(values, operation="exp"):
       return %y : f32
     }}"""
     source = source.replace("math.exp", f"math.{operation}")
-    lowered = run_inprocess(source, ["oasis-approx-math"], "test")
+    lowered = run_native(source, ["oasis-approx-math"], "test")
     check_handoff(lowered, ["builtin", "func", "arith"])
     with ir.Context():
         module = ir.Module.parse(lowered)
@@ -106,7 +120,7 @@ def test_attention_with_emitted_exp(size, causal, monkeypatch):
 def test_exp_rejects_unsupported_type():
     pytest.importorskip("torch_mlir")
     with pytest.raises(StageError, match="only scalar f32"):
-        run_inprocess(
+        run_native(
             "module { func.func @f(%x: f64) -> f64 { %y = math.exp %x : f64 return %y : f64 } }",
             ["oasis-approx-math"],
             "test",
@@ -115,7 +129,7 @@ def test_exp_rejects_unsupported_type():
 
 def test_inexact_constant_truncation_is_folded():
     pytest.importorskip("torch_mlir")
-    text = run_inprocess(
+    text = run_native(
         "module { func.func @f() -> f32 {"
         " %x = arith.constant 2.8284271247461903 : f64"
         " %y = arith.truncf %x : f64 to f32 return %y : f32 } }",
@@ -140,22 +154,24 @@ def test_external_runner_dispatches_custom_rewrite(tmp_path, monkeypatch):
     calls = []
 
     def run(cmd, **kwargs):
-        assert "oasis-approx-math" not in " ".join(cmd)
-        calls.append(kwargs["input"])
+        calls.append(cmd[0])
         return SimpleNamespace(returncode=0, stdout=kwargs["input"], stderr="")
 
     monkeypatch.setattr("oasis.frontend.lower.subprocess.run", run)
+    monkeypatch.setattr(Toolchain, "resolve", lambda self, key: self.tools[key])
     log = tmp_path / "frontend.log"
-    result = run_mlir_opt(
+    result = run_frontend_passes(
         "module { func.func @f(%x: f32) -> f32 { %y = math.exp %x : f32 return %y : f32 } }",
         ["canonicalize", "oasis-approx-math", "cse"],
         "test",
-        "frontend-mlir-opt",
+        Toolchain(
+            frontend_runner="mlir-opt",
+            tools={"frontend_mlir_opt": "standard", "frontend_oasis_opt": "native"},
+        ),
         log,
     )
-    assert len(calls) == 2
-    assert "math.exp" in calls[0] and "math.exp" not in calls[1]
-    assert "math.exp" not in result
+    assert calls == ["standard", "native", "standard"]
+    assert "math.exp" in result
     assert "oasis-approx-math" in log.read_text()
 
 
@@ -208,7 +224,7 @@ def test_hardfloat_root_handoff(operation):
         "module { func.func @root(%x: f32) -> f32 { "
         f"%r = math.{operation} %x : f32 return %r : f32 }} }}"
     )
-    text = run_inprocess(source, ["oasis-approx-math"], "scf")
+    text = run_native(source, ["oasis-approx-math"], "scf")
     check_handoff(text, ["builtin", "func", "arith"])
     assert "oasis.hardfloat_sqrt" in text
     assert "call @__oasis_sqrt_f32" in text

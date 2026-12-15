@@ -46,7 +46,7 @@ kind = "frontend"
 handoff = true
 passes = [
   "lower-affine",
-  # OASIS Python IR rewrite, dispatched by the frontend runner (not an upstream pass).
+  # OASIS C++ rewrite dispatched to the separately built frontend optimizer.
   "oasis-approx-math",
   "canonicalize",
   "cse",

@@ -85,7 +85,7 @@ def _backend_tools_available() -> bool:
         tc.path("calyx_lib")
     except ToolNotFoundError:
         return False
-    tools = ("oasis_opt", "circt_opt", "circt_translate", "calyx")
+    tools = ("frontend_oasis_opt", "oasis_opt", "circt_opt", "circt_translate", "calyx")
     return all(tc.available(k) for k in tools)
 
 
