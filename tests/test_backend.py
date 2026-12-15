@@ -82,7 +82,7 @@ def _backend_tools_available() -> bool:
         tc.path("calyx_lib")
     except ToolNotFoundError:
         return False
-    tools = ("oasis_opt", "circt_opt", "hlstool", "circt_translate", "calyx")
+    tools = ("oasis_opt", "circt_opt", "circt_translate", "calyx")
     return all(tc.available(k) for k in tools)
 
 
@@ -392,3 +392,15 @@ def test_sim_uses_selected_simulator(tmp_path, monkeypatch):
     out = tmp_path / "gemm"
     assert main(["compile", "gemm", "--out", str(out), "--sim", "--simulator", "verilator"]) == 0
     assert ran == ["run_verilator.sh"] and calls == ["sim"]
+
+
+def test_layer_norm_uses_hardfloat_sqrt(tmp_path):
+    pytest.importorskip("torch_mlir")
+    if not _backend_tools_available():
+        pytest.skip("CIRCT/Calyx tools not configured")
+    out = tmp_path / "layer_norm"
+    assert main(["compile", "layer_norm", "--out", str(out), "--stop-after", "futil"]) == 0
+    assert "math.sqrt" in (out / "04_legalize.mlir").read_text()
+    futil = (out / "08_futil.futil").read_text()
+    assert ".sqrtOp = 1'b1" in futil
+    assert ".sqrtOp = 1'd0" in futil

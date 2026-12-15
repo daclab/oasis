@@ -1,4 +1,4 @@
-"""Frontend-only scalar f32 exponential approximation.
+"""Frontend-only scalar f32 exponential approximation and HardFloat square root hand-off.
 
 Evaluate the degree-10 Taylor polynomial at x/128 using Horner's rule, then
 square seven times. Range reduction keeps the polynomial argument in
@@ -9,7 +9,7 @@ explicitly. This is an approximation, not a correctly rounded libm exp.
 Also fold constant f64-to-f32 truncation (e.g. attention's scale), including
 inexact conversions that upstream canonicalization leaves in place.
 
-Only arith operations are emitted: no LLVM ABI, integer/float conversions,
+Root operations use a private function declaration. No LLVM ABI, integer/float conversions,
 or backend linkage to torch-mlir. Unsupported types deliberately fail.
 """
 
@@ -20,9 +20,12 @@ PASS_NAME = "oasis-approx-math"
 
 def approximate_math(module) -> None:
     from torch_mlir import ir
-    from torch_mlir.dialects import arith
+    from torch_mlir.dialects import arith, func
+
+    sqrt_decl = None
 
     def visit(operation):
+        nonlocal sqrt_decl
         for region in operation.regions:
             for block in region.blocks:
                 for child in list(block.operations):
@@ -41,6 +44,25 @@ def approximate_math(module) -> None:
                         ).result
                         operation.results[0].replace_all_uses_with(replacement)
                     operation.erase()
+            return
+        if operation.name in ("math.sqrt", "math.rsqrt"):
+            if operation.results[0].type != ir.F32Type.get():
+                raise ValueError(f"oasis-approx-math supports only scalar f32 {operation.name}")
+            with ir.InsertionPoint(operation), operation.location:
+                f32 = ir.F32Type.get()
+                if sqrt_decl is None:
+                    with ir.InsertionPoint(module.body):
+                        sqrt_decl = func.FuncOp(
+                            "__oasis_sqrt_f32", ([f32], [f32]), visibility="private"
+                        )
+                        sqrt_decl.attributes["oasis.hardfloat_sqrt"] = ir.UnitAttr.get()
+                        ir.SymbolTable(module.operation).insert(sqrt_decl.operation)
+                replacement = func.CallOp(sqrt_decl, [operation.operands[0]]).result
+                if operation.name == "math.rsqrt":
+                    one = arith.ConstantOp(f32, ir.FloatAttr.get(f32, 1.0)).result
+                    replacement = arith.DivFOp(one, replacement).result
+                operation.results[0].replace_all_uses_with(replacement)
+            operation.erase()
             return
         if operation.name != "math.exp":
             return

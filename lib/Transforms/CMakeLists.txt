@@ -1,4 +1,5 @@
 add_mlir_library(OASISTransforms
+  LowerHardFloatSqrt.cpp
   FlattenMemref.cpp
   LowerMemrefCopy.cpp
 
@@ -10,6 +11,7 @@ add_mlir_library(OASISTransforms
   MLIRArithDialect
   MLIRFuncDialect
   MLIRFuncTransforms
+  MLIRMathDialect
   MLIRIR
   MLIRMemRefDialect
   MLIRPass

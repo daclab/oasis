@@ -170,6 +170,16 @@ Passing benchmarks are listed first, followed by work in progress. Each group is
 
 **PASS** refers to small-size RTL simulation checked against PyTorch; **WIP** denotes work in progress. Recorded v0 pipeline results used Verilator 5.052: GEMM, ReLU, FFNN, and K3MM on 2026-10-09; small attention on 2026-10-21 (0/512 mismatches). Medium attention and attention synthesis remain unverified. Synthesized-netlist simulation remains pending.
 
+The v0 backend maps scalar f32 square root to the Berkeley HardFloat divide/square-root primitive. LayerNorm computes reciprocal square root with a square root followed by f32 division of one by the result. Run `oasis compile layer_norm` to build it independently.
+
+To check the small transformer block against its eager PyTorch output, run from the repository root in the `oasis` environment. The cycle limit below is a simulation budget.
+
+```bash
+oasis compile transformer_block --size small
+CYCLE_LIMIT=100000000 bash out/transformer_block_small/sim/run_verilator.sh
+oasis check transformer_block --size small
+```
+
 ### Adding a benchmark
 
 1. Put the model in `models/<suite>/<name>.py`. The file contains only the `torch.nn.Module` class.

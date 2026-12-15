@@ -67,7 +67,9 @@ passes = [
 name = "legalize"
 kind = "tool"
 tool = "oasis_opt"
-args = ["{in}", "--oasis-lower-memref-copy", "--lower-affine", "--fold-memref-alias-ops",
+# Record the complete module on either side of the HardFloat pass in logs/legalize.log.
+args = ["{in}", "--mlir-print-ir-before=oasis-lower-hardfloat-sqrt",
+        "--mlir-print-ir-after=oasis-lower-hardfloat-sqrt", "--oasis-lower-hardfloat-sqrt", "--oasis-lower-memref-copy", "--lower-affine", "--fold-memref-alias-ops",
         "--lower-affine", "--arith-expand", "--canonicalize", "--cse", "-o", "{out}"]
 
 # Flatten every memref to 1-D (hlstool needs 1-D memories). OASIS's pass, not CIRCT's
@@ -83,9 +85,9 @@ args = ["{in}", "--oasis-flatten-memref", "--canonicalize", "--cse", "-o", "{out
 [[stage]]
 name = "calyx"
 kind = "tool"
-tool = "hlstool"
-args = ["--calyx-hw", "--output-level=core", "--top-level-function={top}", "--ir",
-        "--allow-unregistered-dialects", "{in}", "-o", "{out}"]
+# Same core conversion as hlstool, with the math dialect registered for sqrt.
+tool = "circt_opt"
+args = ["--lower-scf-to-calyx=top-level-function={top}", "{in}", "-o", "{out}"]
 
 [[stage]]
 name = "export"

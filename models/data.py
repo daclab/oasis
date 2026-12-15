@@ -23,7 +23,7 @@ _CNN = {"dtype": "f32", "weights": "args", "prepare": ["randomize_bn", "fold_bn"
 # Transformers (WIP): weights as memories, like ffnn.
 _TRANSFORMER = {"dtype": "f32", "weights": "args", "status": "wip"}
 _SOFTMAX = "softmax uses the scalar f32 oasis-approx-math exponential approximation"
-_LAYERNORM = "LayerNorm needs a runtime 1/sqrt (math.rsqrt) of the input's variance"
+_LAYERNORM = "f32 LayerNorm uses centered variance and a scalar reciprocal square root"
 
 BENCHMARKS = {
     "gemm": {
@@ -61,6 +61,13 @@ BENCHMARKS = {
         "dtype": "f32",
         "inputs": {"small": [(1, 3, 10, 10), (1, 3, 10, 10)]},
     },
+    "layer_norm": {
+        "model": "nn/layer_norm.py:layer_norm",
+        "dtype": "f32",
+        "weights": "args",
+        "inputs": {"small": [(1, 16, 32)]},
+        "init": {"small": {"features": 32}},
+    },
     "ffnn": {
         "model": "nn/ffnn.py:ffnn",
         "dtype": "f32",
@@ -92,7 +99,7 @@ BENCHMARKS = {
     "transformer_block": {
         **_TRANSFORMER,
         "model": "transformers/transformer.py:transformer_block",
-        "note": f"{_SOFTMAX}; {_LAYERNORM}",
+        "note": f"{_SOFTMAX}; {_LAYERNORM}; full-block RTL simulation pending",
         "inputs": {"small": [(1, 16, 32)], "medium": [(1, 64, 128)]},
         "init": {
             "small": {"embed_dim": 32, "num_heads": 4, "ff_dim": 64},
