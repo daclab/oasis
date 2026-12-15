@@ -85,3 +85,59 @@ def test_k3mm_golden_matches_formula():
     bench = load_benchmark("k3mm")
     a, b, c, d = make_inputs(bench)
     assert compare(golden(bench.build(), (a, b, c, d)), ((a @ b) @ (c @ d)).numpy(), "f32").ok
+
+
+def test_causal_transformer_ignores_future_tokens():
+    bench = load_benchmark("transformer_causal")
+    model = bench.build()
+    (x,) = make_inputs(bench)
+    changed = x.clone()
+    changed[:, 8:] += torch.linspace(-1, 1, x.shape[-1])
+    torch.testing.assert_close(model(x)[:, :8], model(changed)[:, :8], rtol=0, atol=0)
+
+
+def test_kv_cache_decode_matches_full_prefix():
+    bench = load_benchmark("kv_cache_decode")
+    model = bench.build()
+    _, keys, values, _ = make_inputs(bench)
+    tokens = torch.randn(keys.shape, generator=torch.Generator().manual_seed(1))
+    capacity, features = keys.shape
+    for step in range(capacity):
+        position = torch.tensor([-1 + (2 * step + 1) / capacity])
+        packed = model(tokens[step : step + 1], keys, values, position)
+        logits, next_keys, next_values = packed.split([8, keys.numel(), values.numel()])
+        prefix = tokens[: step + 1]
+        expected_keys, expected_values = model.key(prefix), model.value(prefix)
+        scores = model.query(prefix[-1:]) @ expected_keys.T * features**-0.5
+        expected = model.lm_head(scores.softmax(dim=-1) @ expected_values)
+        torch.testing.assert_close(logits, expected.flatten())
+        next_keys = next_keys.reshape_as(keys)
+        next_values = next_values.reshape_as(values)
+        torch.testing.assert_close(next_keys[: step + 1], expected_keys)
+        torch.testing.assert_close(next_values[: step + 1], expected_values)
+        torch.testing.assert_close(next_keys[step + 1 :], keys[step + 1 :])
+        torch.testing.assert_close(next_values[step + 1 :], values[step + 1 :])
+        keys, values = next_keys, next_values
+
+
+def test_padding_softmax_excludes_masked_keys():
+    model = load_benchmark("padding_softmax").build()
+    scores = torch.tensor([[[[0.0, 100.0, 0.0, 100.0]]]])
+    padding = torch.tensor([[[[-1.0, 1.0, -1.0]]]])
+    torch.testing.assert_close(model(scores, padding), torch.tensor([[[[0.5, 0.0, 0.5, 0.0]]]]))
+
+
+def test_encoder_and_decoder_blocks():
+    encoder = load_benchmark("encoder_block")
+    decoder = load_benchmark("decoder_block")
+    (source,) = make_inputs(encoder)
+    model = encoder.build()
+    assert model(source).shape == source.shape
+    model = decoder.build()
+    x, memory = make_inputs(decoder)
+    changed = x.clone()
+    changed[:, 2:] += torch.linspace(-1, 1, x.shape[-1])
+    torch.testing.assert_close(
+        model(x, memory)[:, :2], model(changed, memory)[:, :2], rtol=0, atol=0
+    )
+    assert not torch.allclose(model(x, memory), model(x, memory + torch.linspace(-1, 1, 8)))

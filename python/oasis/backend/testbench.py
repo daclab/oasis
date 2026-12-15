@@ -59,7 +59,8 @@ def write_sim_dir(
     for mem in memories:
         if mem.role == "input":
             data = inputs[mem.arg_index]
-            write_dat(sim_dir / f"{mem.name}.dat", data, dtype, mem.width)
+            word_dtype = f"i{mem.width}" if np.issubdtype(data.dtype, np.integer) else dtype
+            write_dat(sim_dir / f"{mem.name}.dat", data, word_dtype, mem.width)
         else:  # output, or an intermediate buffer
             # Buffers may hold integer indices even in a floating-point model.
             # All-bits-zero initializes either kind without assuming the model dtype.

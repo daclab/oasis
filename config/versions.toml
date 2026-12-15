@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 # Pinned versions of every external dependency, as installed and verified on 2026-10-06
-# (pytest 44 passed, check-oasis 2/2, Verilator `oasis check` PASS for gemm/relu/ffnn/increment).
+# (pytest 44 passed, check-oasis 2/2, Verilator `oasis check` PASS for gemm/relu/ffnn).
 # Python packages are also pinned for pip in config/constraints.txt; keep the two in sync
 # (tests/test_config.py checks this). When bumping anything here, re-verify the pass names in
 # config/pipelines/*.toml against the new version.

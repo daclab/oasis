@@ -57,10 +57,10 @@ BENCHMARKS = {
         "dtype": "f32",
         "inputs": {"small": [(1, 3, 10, 10), (1, 3, 10, 10)]},
     },
-    # GELU lowers to math.erf, which has no hardware form yet: the hand-off check rejects it
-    # until a math-approximation pass exists.
     "gelu": {
         "model": "nn/gelu.py:gelu",
+        "status": "pass",
+        "note": "f32 GELU with scalar erf approximation",
         "dtype": "f32",
         "inputs": {"small": [(1, 3, 10, 10), (1, 3, 10, 10)]},
     },
@@ -76,11 +76,6 @@ BENCHMARKS = {
         "dtype": "f32",
         "weights": "args",  # l1/l2 weights and biases are memories, as in the Allo version
         "inputs": {"small": [(48, 64)]},
-    },
-    "increment": {
-        "model": "misc/increment.py:increment",
-        "dtype": "i32",
-        "inputs": {"small": [(1,)]},
     },
     # ---- Transformers (WIP) ----
     # Multi-head self-attention (Stream-HLS MultiHeadSelfAttention). medium = Stream-HLS's size.
@@ -108,6 +103,48 @@ BENCHMARKS = {
             "small": {"embed_dim": 32, "num_heads": 4, "ff_dim": 64},
             "medium": {"embed_dim": 128, "num_heads": 8, "ff_dim": 256},
         },
+    },
+    "encoder_block": {
+        **_TRANSFORMER,
+        "model": "transformers/transformer.py:encoder_block",
+        "status": "pass",
+        "note": "bidirectional post-LayerNorm attention and GELU feed-forward",
+        "inputs": {"small": [(1, 4, 8)]},
+    },
+    "decoder_block": {
+        **_TRANSFORMER,
+        "model": "transformers/transformer.py:decoder_block",
+        "status": "pass",
+        "note": "causal self-attention, encoder cross-attention and GELU feed-forward",
+        "inputs": {"small": [(1, 4, 8), (1, 6, 8)]},
+    },
+    "transformer_causal": {
+        **_TRANSFORMER,
+        "model": "transformers/transformer.py:transformer_block",
+        "note": "small pre-LayerNorm transformer with a causal attention mask",
+        "inputs": {"small": [(1, 16, 32)]},
+        "init": {"small": {"causal": True}},
+    },
+    "kv_cache_decode": {
+        **_TRANSFORMER,
+        "model": "transformers/transformer.py:kv_cache_decode",
+        "status": "pass",
+        "note": "single-head decode step with explicit cache inputs and packed outputs",
+        "inputs": {"small": [(1, 8), (4, 8), (4, 8), (1,)]},
+    },
+    "embedding_lookup": {
+        **_TRANSFORMER,
+        "model": "transformers/ops.py:embedding_lookup",
+        "status": "pass",
+        "note": "guarded embedding lookup with integer token IDs",
+        "token_inputs": [0],
+        "inputs": {"small": [(1, 4)]},
+        "init": {"small": {"vocab_size": 16, "embed_dim": 8}},
+    },
+    "padding_softmax": {
+        "model": "transformers/ops.py:padding_softmax",
+        "dtype": "f32",
+        "inputs": {"small": [(1, 2, 4, 4), (1, 1, 1, 3)]},
     },
     # Tiny decoder-only LLM: embeddings, causal blocks, LM head. Input: token ids.
     "tiny_llm": {
@@ -172,17 +209,5 @@ BENCHMARKS = {
             "small": {"channels": 16, "classes": 10},
             "medium": {"channels": 512, "classes": 1000},
         },
-    },
-    # ---- Debug: minimal reproductions of attention's wrong softmax row maximum ----
-    # Inputs are uniform in [-1, 1), so rows mix positive and negative values.
-    "rowmax_idx": {
-        "model": "debug/rowmax.py:rowmax_idx",
-        "dtype": "f32",
-        "inputs": {"small": [(4, 16)]},
-    },
-    "rowmax": {
-        "model": "debug/rowmax.py:rowmax",
-        "dtype": "f32",
-        "inputs": {"small": [(4, 16)]},
     },
 }

@@ -39,6 +39,8 @@ def evaluate_math(values, operation="exp"):
                     value = np.sqrt(args[0])
                 elif name == "arith.divf":
                     value = args[0] / args[1]
+                elif name == "arith.subf":
+                    value = args[0] - args[1]
                 elif name == "arith.addf":
                     value = args[0] + args[1]
                 elif name == "arith.mulf":
@@ -211,3 +213,17 @@ def test_hardfloat_root_handoff(operation):
     assert "oasis.hardfloat_sqrt" in text
     assert "call @__oasis_sqrt_f32" in text
     assert ("arith.divf" in text) == (operation == "rsqrt")
+
+
+def test_erf_and_gelu_accuracy():
+    import math
+
+    from oasis.verify import compare
+
+    torch = pytest.importorskip("torch")
+    x = np.linspace(-16, 16, 32001, dtype=np.float32)
+    actual = evaluate_math(x, "erf")
+    expected = np.array([math.erf(v) for v in x])
+    np.testing.assert_allclose(actual, expected, atol=3e-6, rtol=0)
+    y = x * np.float32(0.5) * (1 + evaluate_math(x * np.float32(2**-0.5), "erf"))
+    assert compare(y, torch.nn.functional.gelu(torch.from_numpy(x)).numpy(), "f32").ok

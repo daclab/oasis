@@ -160,6 +160,16 @@ def cmd_tb(args: argparse.Namespace) -> int:
 
     inputs_npz = np.load(ws.out / "inputs.npz")
     inputs = [inputs_npz[f"arg{i}"] for i in range(len(inputs_npz.files))]
+    for index in bench.token_inputs:
+        ids = inputs[index]
+        if (
+            not np.issubdtype(ids.dtype, np.integer)
+            or np.any(ids < 0)
+            or np.any(ids >= bench.init_kwargs["vocab_size"])
+        ):
+            raise StageError(
+                "tb", f"input {index} must contain integer token IDs within the vocabulary"
+            )
     expected = np.load(ws.out / "golden.npy")
     memories = memmap.bind(memmap.parse_memories(ws.find("calyx").read_text()), inputs, expected)
 

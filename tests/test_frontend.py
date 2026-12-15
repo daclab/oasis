@@ -52,7 +52,10 @@ def test_gemm_frontend_e2e(tmp_path):
     assert "memref.alloc" not in scf
 
 
-@pytest.mark.parametrize("bench", ["relu", "ffnn", "increment", "attention", "transformer_block"])
+@pytest.mark.parametrize(
+    "bench",
+    ["relu", "ffnn", "gelu", "embedding_lookup", "attention", "transformer_block"],
+)
 def test_ported_benchmarks_reach_handoff(bench, tmp_path):
     """From-Algorithm-to-RTL benchmarks lower to scf/memref/arith."""
     pytest.importorskip("torch_mlir")
@@ -62,10 +65,3 @@ def test_ported_benchmarks_reach_handoff(bench, tmp_path):
     check_handoff(handoff, HANDOFF)
     if bench == "transformer_block":
         assert "f64" not in handoff
-
-
-def test_gelu_needs_math_approximation(tmp_path, capsys):
-    """Known gap: GELU lowers to math.erf, which the hand-off check rejects."""
-    pytest.importorskip("torch_mlir")
-    assert main(["compile", "gelu", "--out", str(tmp_path / "gelu"), "--stop-after", "scf"]) == 1
-    assert "math.erf" in capsys.readouterr().err

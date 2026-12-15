@@ -83,7 +83,7 @@ args = ["{in}", "--mlir-print-ir-before=oasis-lower-hardfloat-sqrt",
 name = "scf_flat"
 kind = "tool"
 tool = "oasis_opt"
-args = ["{in}", "--oasis-flatten-memref", "--canonicalize", "--cse", "-o", "{out}"]
+args = ["{in}", "--oasis-flatten-memref", "--canonicalize", "--cse", "--symbol-dce", "-o", "{out}"]
 
 [[stage]]
 name = "calyx"
