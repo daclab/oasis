@@ -16,7 +16,7 @@ OASIS is an open-source compiler that lowers PyTorch models to synthesizable RTL
 
 ## Pipeline
 
-![OASIS compiler flow from AI frameworks through tensor IR, MLIR optimization, hardware-aware lowering, CIRCT, and RTL to FPGA and ASIC hardware, with verification and optimization feedback.](docs/images/oasis-flow.png)
+![OASIS compiler flow from AI frameworks through tensor IR, MLIR optimization, hardware-aware lowering, CIRCT, and RTL to FPGA and ASIC hardware, with verification and optimization feedback.](assets/oasis-flow.png)
 
 Research overview from [DAC Lab](https://daclab.github.io/research.html). The figure shows the broader research vision; the current implementation accepts PyTorch models.
 
@@ -28,7 +28,7 @@ OASIS exports the Yosys netlist as `synth/netlist.v`. The current Vivado script 
 |---|---|---|
 | Linux, Python 3.11 (conda) | Ubuntu 22.04, Python 3.11.17 | everything |
 | torch-mlir (nightly wheel) + PyTorch nightly | torch-mlir 20261001, torch 2.15.0.dev20261002+cpu, torchvision 0.30.0.dev20261002+cpu | frontend (the wheel bundles its own LLVM/MLIR) |
-| CIRCT, with its bundled LLVM/MLIR | CIRCT `a8cf045b3`, LLVM submodule `f091be6d53e4` (22.0.0git) | `circt-opt`, `hlstool`, `circt-translate`; LLVM/MLIR for building `oasis-opt` |
+| CIRCT, with its bundled LLVM/MLIR | CIRCT `a8cf045b3`, LLVM submodule `f091be6d53e4` (22.0.0git) | `circt-opt`, `circt-translate`; LLVM/MLIR for building `oasis-opt` |
 | Calyx compiler | commit `3e595cef` (0.7.1) | Calyx to SystemVerilog |
 | CMake ≥ 3.20, Ninja, a C++17 compiler | CMake 3.22.1, Ninja 1.10.1, GCC 11.4.0 | building CIRCT and `oasis-opt` |
 | AMD Vivado (optional) | 2023.2 | synthesis; xsim as an alternative simulator |
@@ -47,6 +47,10 @@ pip install --pre -c ~/OASIS/config/constraints.txt torch-mlir torchvision \
   --extra-index-url https://download.pytorch.org/whl/nightly/cpu \
   -f https://github.com/llvm/torch-mlir-release/releases/expanded_assets/dev-wheels
 ```
+
+The torch-mlir wheel performs frontend export and standard lowering. OASIS's
+C++ math and embedding legalization runs in the first backend stage using
+`oasis-opt`, built in step 4. The toolchains exchange textual MLIR files.
 
 ### 2. CIRCT (with LLVM/MLIR)
 
@@ -109,7 +113,7 @@ ninja -C build/cmake check-oasis      # C++ pass tests
 
 ```bash
 cp config/toolchain.local.toml.example config/toolchain.local.toml
-# edit the paths: circt-opt, hlstool, circt-translate, calyx, calyx_lib, and Vivado if you have it
+# edit the paths: circt-opt, circt-translate, calyx, calyx_lib, and Vivado if you have it
 oasis tools                      # shows how every tool resolves; anything "NOT FOUND" needs a path
 ```
 
@@ -161,22 +165,50 @@ All outputs of a run go to `out/<benchmark>_<size>/`:
 
 ## Benchmarks
 
-Passing benchmarks are listed first, followed by work in progress. Each group is ordered by approximate model structure complexity, rather than runtime or hardware cost.
+Use `oasis list` to see all registered benchmarks and sizes.
 
 | Benchmark | Data type | Description | Status |
 |---|---|---|---|
 | `relu` | f32 | ReLU(x + y), 1×3×10×10 | **PASS** |
 | `gemm` | f32 | `C = A @ B`; 32×32 (`small`), PolyBench MEDIUM (`medium`) | **PASS** |
 | `k3mm` | f32 | PolyBench 3mm: `G = (A @ B) @ (C @ D)`; `small` 16–24, PolyBench MEDIUM (`medium`) | **PASS** |
+| `gelu` | f32 | PyTorch default GELU through an f32 erf approximation | **PASS** |
+| `embedding_lookup` | i64, f32 | Runtime token embedding lookup with guarded addresses | **PASS** |
+| `padding_softmax` | f32 | Runtime key padding mask and softmax | **PASS** |
 | `ffnn` | f32 | Linear 64→48, ReLU, Linear 48→4; weights as memories | **PASS** |
-| `attention` | f32 | Multi-head self-attention (from Stream-HLS); weights as memories | **PASS** |
-| `gelu` | f32 | GELU(x + y) | **WIP** |
+| `layer_norm` | f32 | Standalone affine LayerNorm using Berkeley HardFloat, 16 tokens × 32 features | **PASS** |
+| `attention` | f32 | Multi-head self-attention, 16 × 32 (`small`) or 64 × 128 (`medium`) | **PASS** |
+| `encoder_block` | f32 | Bidirectional self-attention, post-LayerNorm and GELU, 4 × 8 | **PASS** |
+| `decoder_block` | f32 | Causal self-attention, encoder cross-attention and GELU, 4 × 8 target and 6 × 8 memory | **PASS** |
+| `transformer_block` | f32 | Pre-LayerNorm attention and ReLU feed-forward network with residuals, 16 × 32 (`small`) or 64 × 128 (`medium`) | **PASS** |
+| `kv_cache_decode` | f32 | Single-token attention and logits with a four-slot key/value cache | **PASS** |
+| `transformer_causal` | f32 | Small pre-LayerNorm transformer with causal attention | **PASS** |
+| `resnet_stem` | f32 | ResNet input convolution and activation | **PASS** |
+| `resnet_block` | f32 | ResNet residual block | **PASS** |
+| `resnet_down` | f32 | ResNet downsampling residual block | **PASS** |
+| `resnet_head` | f32 | ResNet classifier head | **PASS** |
 | `resnet18` | f32 | Full ResNet-18; 32×32 (`small`) or 224×224 (`large`) input images | **WIP** |
-| `layer_norm` | f32 | Standalone affine LayerNorm using Berkeley HardFloat | **PASS** |
-| `transformer_block` | f32 | LayerNorm + attention + LayerNorm + feed-forward (ReLU), residuals | **PASS** |
 | `tiny_llm` | f32 | Decoder-only LLM: token/position embeddings, 2 causal blocks, LM head; input = token ids | **WIP** |
 
-**PASS** refers to small-size RTL simulation checked against PyTorch; **WIP** denotes work in progress. Recorded v0 pipeline results used Verilator 5.052: GEMM, ReLU, FFNN, and K3MM on 2026-10-09; small attention on 2026-10-21 (0/512 mismatches). Medium attention and attention synthesis remain unverified. Synthesized-netlist simulation remains pending.
+**PASS** refers to small-size RTL simulation checked against PyTorch. **FAIL** records a saved comparison failure. **WIP** means verification is pending. Recorded v0 pipeline results used Verilator 5.052: GEMM, ReLU, FFNN, and K3MM on 2026-10-09; small attention on 2026-10-21 (0/512 mismatches). The saved small ResNet stem, residual block, and downsampling block checks passed with XSim. Medium attention and attention synthesis remain unverified. Synthesized-netlist simulation remains pending.
+
+On 2026-12-15, the v0 HardFloat builds of small `layer_norm` and `transformer_block` passed Verilator 5.052 with zero mismatches across 512 outputs each. The medium transformer block generated RTL. Its simulation remains unverified.
+
+On 2026-12-15, v0 standalone `gelu` and `embedding_lookup` passed Verilator 5.052 against PyTorch. GELU completed in 59,791 cycles with maximum absolute error 4.77e-7. Embedding lookup completed in 356 cycles with exact output agreement. The small `tiny_llm` generated simulation RTL, synthesis RTL, testbench memory files and run scripts in `out/tiny_llm_guarded/`. Its RTL simulation and synthesis remain unverified.
+
+To rebuild and check the standalone operations:
+
+```bash
+for bench in gelu embedding_lookup; do
+  oasis compile "$bench" &&
+    bash "out/${bench}_small/sim/run_verilator.sh" &&
+    oasis check "$bench" || break
+done
+```
+
+On 2026-12-15, the small encoder and decoder blocks passed the v0 pipeline with Verilator 5.052, with zero mismatches across 32 outputs each. The encoder completed in 263,415 cycles and the decoder in 468,040 cycles. The decoder includes encoder cross-attention.
+
+The frontend hand-off expects builtin, func, scf, memref and arith operations, plus the math and assertion operations consumed by backend legalization. Unexpected operations produce a warning and continue to backend lowering. Reciprocal square root becomes `math.sqrt` followed by f32 division. The Calyx stage invokes `circt-opt --lower-scf-to-calyx`. The earlier hlstool driver invoked this same core conversion but omitted math dialect registration.
 
 The v0 backend maps scalar f32 square root to the Berkeley HardFloat divide/square-root primitive. LayerNorm computes reciprocal square root with a square root followed by f32 division of one by the result. Run `oasis compile layer_norm` to build it independently.
 
@@ -184,9 +216,19 @@ To check the small transformer block against its eager PyTorch output, run from 
 
 ```bash
 oasis compile transformer_block --size small
-CYCLE_LIMIT=100000000 bash out/transformer_block_small/sim/run_verilator.sh
+VERILATOR_THREADS=4 CYCLE_LIMIT=100000000 bash out/transformer_block_small/sim/run_verilator.sh
 oasis check transformer_block --size small
 ```
+
+### Model bring-up benchmarks
+
+| Benchmark | Operation | Current status |
+|---|---|---|
+| `embedding_lookup` | Runtime integer IDs gather rows from an f32 embedding table | Small RTL passed v0 / Verilator 5.052 on 2026-12-15 |
+| `gelu` | PyTorch default GELU with an f32 erf approximation | Small RTL passed v0 / Verilator 5.052 on 2026-12-15 |
+| `padding_softmax` | Runtime key padding mask followed by softmax | v0 Verilator 5.052 PASS on 2026-12-15 with one guaranteed valid key |
+
+Build with `oasis compile embedding_lookup` or `oasis compile gelu`. Testbench generation validates token IDs against the vocabulary. The generated gather selects row zero for an out-of-range hardware input.
 
 ### Adding a benchmark
 
