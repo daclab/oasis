@@ -18,8 +18,6 @@ from pathlib import Path
 from oasis.config import Toolchain
 from oasis.stages import StageError
 
-PASS_NAME = "oasis-approx-math"
-
 
 def pipeline_string(passes: list[str]) -> str:
     """Wrap a pass list into a textual pass pipeline anchored on builtin.module."""
@@ -60,40 +58,9 @@ def run_frontend_passes(
     mlir_text: str, passes: list[str], stage: str, toolchain: Toolchain, log: Path
 ) -> str:
     """Dispatch to the configured frontend runner."""
-    if toolchain.frontend_runner not in ("inprocess", "mlir-opt"):
-        raise StageError(stage, f"unknown [frontend].runner '{toolchain.frontend_runner}'")
-
-    def standard_passes(text, names):
-        if not names:
-            return text
-        if toolchain.frontend_runner == "mlir-opt":
-            return run_mlir_opt(text, names, stage, toolchain.resolve("frontend_mlir_opt"), log)
-        log.write_text(f"inprocess pipeline: {pipeline_string(names)}\n")
-        return _run_torch_passes(text, names, stage)
-
-    if PASS_NAME not in passes:
-        return standard_passes(mlir_text, passes)
-
-    native = toolchain.resolve("frontend_oasis_opt")
-    logs = []
-    pending = []
-    try:
-        for name in passes:
-            if name != PASS_NAME:
-                pending.append(name)
-                continue
-            if pending:
-                mlir_text = standard_passes(mlir_text, pending)
-                logs.append(log.read_text())
-                pending.clear()
-            mlir_text = run_mlir_opt(mlir_text, [PASS_NAME], stage, native, log)
-            logs.append(log.read_text())
-        if pending:
-            mlir_text = standard_passes(mlir_text, pending)
-            logs.append(log.read_text())
-    except StageError:
-        if log.exists():
-            log.write_text("".join([*logs, log.read_text()]))
-        raise
-    log.write_text("".join(logs))
-    return mlir_text
+    if toolchain.frontend_runner == "inprocess":
+        log.write_text(f"inprocess pipeline: {pipeline_string(passes)}\n")
+        return _run_torch_passes(mlir_text, passes, stage)
+    if toolchain.frontend_runner == "mlir-opt":
+        return run_mlir_opt(mlir_text, passes, stage, toolchain.resolve("frontend_mlir_opt"), log)
+    raise StageError(stage, f"unknown [frontend].runner '{toolchain.frontend_runner}'")

@@ -165,6 +165,7 @@ class Pipeline:
     name: str
     stages: list[StageSpec]
     handoff_dialects: list[str]
+    handoff_ops: list[str] = field(default_factory=list)
 
 
 def load_pipeline(path: Path | None = None) -> Pipeline:
@@ -191,4 +192,5 @@ def load_pipeline(path: Path | None = None) -> Pipeline:
         name=meta.get("name", Path(path).stem),
         stages=stages,
         handoff_dialects=list(meta.get("handoff_dialects", [])),
+        handoff_ops=list(meta.get("handoff_ops", [])),
     )

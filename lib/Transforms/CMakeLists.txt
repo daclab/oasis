@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 
 add_mlir_library(OASISTransforms
-  LowerHardFloatSqrt.cpp
+  ApproxMath.cpp
   FlattenMemref.cpp
   LowerMemrefCopy.cpp
 
@@ -14,7 +14,9 @@ add_mlir_library(OASISTransforms
   MLIRArithDialect
   MLIRFuncDialect
   MLIRFuncTransforms
+  MLIRControlFlowDialect
   MLIRMathDialect
+  MLIRSCFDialect
   MLIRIR
   MLIRMemRefDialect
   MLIRPass

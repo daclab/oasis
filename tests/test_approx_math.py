@@ -6,8 +6,8 @@
 import numpy as np
 import pytest
 
-from oasis.config import Toolchain, load_toolchain
-from oasis.frontend.lower import run_frontend_passes
+from oasis.config import load_toolchain
+from oasis.frontend.lower import run_mlir_opt
 from oasis.stages import StageError, check_handoff
 
 
@@ -16,11 +16,11 @@ def run_native(source, passes, stage):
     from tempfile import TemporaryDirectory
 
     toolchain = load_toolchain()
-    if not toolchain.available("frontend_oasis_opt"):
-        pytest.skip("native frontend optimizer not configured")
+    if not toolchain.available("oasis_opt"):
+        pytest.skip("backend optimizer not configured")
     with TemporaryDirectory() as directory:
-        return run_frontend_passes(
-            source, passes, stage, toolchain, Path(directory) / "frontend.log"
+        return run_mlir_opt(
+            source, passes, stage, toolchain.resolve("oasis_opt"), Path(directory) / "frontend.log"
         )
 
 
@@ -35,7 +35,7 @@ def evaluate_math(values, operation="exp"):
     }}"""
     source = source.replace("math.exp", f"math.{operation}")
     lowered = run_native(source, ["oasis-approx-math"], "test")
-    check_handoff(lowered, ["builtin", "func", "arith"])
+    check_handoff(lowered, ["builtin", "func", "arith"], ["math.sqrt"])
     with ir.Context():
         module = ir.Module.parse(lowered)
         block = module.body.operations[0].regions[0].blocks[0]
@@ -48,8 +48,7 @@ def evaluate_math(values, operation="exp"):
                     return env[op.operands[0]]
                 if name == "arith.constant":
                     value = np.float32(ir.FloatAttr(op.attributes["value"]).value)
-                elif name == "func.call":
-                    assert ir.FlatSymbolRefAttr(op.attributes["callee"]).value == "__oasis_sqrt_f32"
+                elif name == "math.sqrt":
                     value = np.sqrt(args[0])
                 elif name == "arith.divf":
                     value = args[0] / args[1]
@@ -147,32 +146,19 @@ def test_inexact_constant_truncation_is_folded():
         assert value == float(np.float32(np.sqrt(8.0)))
 
 
-def test_external_runner_dispatches_custom_rewrite(tmp_path, monkeypatch):
-    pytest.importorskip("torch_mlir")
+def test_external_runner_dispatches_cpp_pass(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
     calls = []
 
     def run(cmd, **kwargs):
-        calls.append(cmd[0])
+        calls.append(cmd)
         return SimpleNamespace(returncode=0, stdout=kwargs["input"], stderr="")
 
     monkeypatch.setattr("oasis.frontend.lower.subprocess.run", run)
-    monkeypatch.setattr(Toolchain, "resolve", lambda self, key: self.tools[key])
-    log = tmp_path / "frontend.log"
-    result = run_frontend_passes(
-        "module { func.func @f(%x: f32) -> f32 { %y = math.exp %x : f32 return %y : f32 } }",
-        ["canonicalize", "oasis-approx-math", "cse"],
-        "test",
-        Toolchain(
-            frontend_runner="mlir-opt",
-            tools={"frontend_mlir_opt": "standard", "frontend_oasis_opt": "native"},
-        ),
-        log,
-    )
-    assert calls == ["standard", "native", "standard"]
-    assert "math.exp" in result
-    assert "oasis-approx-math" in log.read_text()
+    log = tmp_path / "native.log"
+    run_mlir_opt("module {}", ["oasis-approx-math"], "legalize", "oasis-opt", log)
+    assert calls == [["oasis-opt", "--pass-pipeline=builtin.module(oasis-approx-math)"]]
 
 
 def test_rsqrt_accuracy_and_special_values():
@@ -225,9 +211,10 @@ def test_hardfloat_root_handoff(operation):
         f"%r = math.{operation} %x : f32 return %r : f32 }} }}"
     )
     text = run_native(source, ["oasis-approx-math"], "scf")
-    check_handoff(text, ["builtin", "func", "arith"])
-    assert "oasis.hardfloat_sqrt" in text
-    assert "call @__oasis_sqrt_f32" in text
+    check_handoff(text, ["builtin", "func", "arith"], ["math.sqrt"])
+    assert "math.sqrt" in text
+    assert "func.call" not in text
+    assert "math.rsqrt" not in text
     assert ("arith.divf" in text) == (operation == "rsqrt")
 
 

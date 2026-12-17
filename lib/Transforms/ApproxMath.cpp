@@ -13,9 +13,7 @@
 #include "mlir/Dialect/SCF/IR/SCF.h"
 #include "mlir/IR/Builders.h"
 #include "mlir/IR/BuiltinOps.h"
-#include "mlir/IR/SymbolTable.h"
 #include "mlir/Pass/Pass.h"
-#include "mlir/Tools/mlir-opt/MlirOptMain.h"
 #include <limits>
 
 using namespace mlir;
@@ -138,7 +136,6 @@ struct ApproxMathPass : PassWrapper<ApproxMathPass, OperationPass<ModuleOp>> {
     for (auto load : loads)
       guardEmbeddingLoad(load);
 
-    func::FuncOp sqrtDecl;
     for (Operation *op : rewrites) {
       OpBuilder b(op);
       auto loc = op->getLoc();
@@ -162,16 +159,9 @@ struct ApproxMathPass : PassWrapper<ApproxMathPass, OperationPass<ModuleOp>> {
         else if (isa<math::ErfOp>(op))
           result = lowerErf(b, loc, input);
         else {
-          if (!sqrtDecl) {
-            auto f32 = b.getF32Type();
-            sqrtDecl = func::FuncOp::create(loc, "__oasis_sqrt_f32",
-                                            b.getFunctionType({f32}, {f32}));
-            sqrtDecl.setPrivate();
-            sqrtDecl->setAttr("oasis.hardfloat_sqrt", b.getUnitAttr());
-            SymbolTable(module).insert(sqrtDecl);
-          }
-          result = b.create<func::CallOp>(loc, sqrtDecl, ValueRange{input})
-                       .getResult(0);
+          if (isa<math::SqrtOp>(op))
+            continue;
+          result = b.create<math::SqrtOp>(loc, input);
           if (isa<math::RsqrtOp>(op))
             result = b.create<arith::DivFOp>(loc, constant(b, loc, 1), result);
         }
@@ -183,12 +173,6 @@ struct ApproxMathPass : PassWrapper<ApproxMathPass, OperationPass<ModuleOp>> {
 };
 } // namespace
 
-int main(int argc, char **argv) {
-  DialectRegistry registry;
-  registry
-      .insert<arith::ArithDialect, cf::ControlFlowDialect, func::FuncDialect,
-              math::MathDialect, memref::MemRefDialect, scf::SCFDialect>();
-  PassRegistration<ApproxMathPass>();
-  return asMainReturnCode(
-      MlirOptMain(argc, argv, "OASIS frontend optimizer\n", registry));
-}
+namespace oasis {
+void registerApproxMathPass() { PassRegistration<ApproxMathPass>(); }
+} // namespace oasis

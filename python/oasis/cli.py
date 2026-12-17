@@ -129,8 +129,9 @@ def cmd_compile(args: argparse.Namespace) -> int:
             written = ws.write_dump(index, stage.name, text, force=stage.handoff)
             prev_path = written
             if stage.handoff:
-                check_handoff(text, pipeline.handoff_dialects)
-                print(f"     hand-off IR OK -> {written}")
+                expected = check_handoff(text, pipeline.handoff_dialects, pipeline.handoff_ops)
+                status = "OK" if expected else "has unexpected operations"
+                print(f"     hand-off IR {status} -> {written}")
         if args.stop_after == stage.name:
             print(f"stopped after '{stage.name}': outputs in {ws.out}")
             return 0

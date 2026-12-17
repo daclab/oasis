@@ -24,11 +24,6 @@ def LowerMemrefCopy : Pass<"oasis-lower-memref-copy", "::mlir::func::FuncOp"> {
                            "::mlir::memref::MemRefDialect"];
 }
 
-def LowerHardFloatSqrt : Pass<"oasis-lower-hardfloat-sqrt", "::mlir::ModuleOp"> {
-  let summary = "Lower OASIS f32 square-root calls to math.sqrt for CIRCT";
-  let dependentDialects = ["::mlir::math::MathDialect"];
-}
-
 def FlattenMemref : Pass<"oasis-flatten-memref", "::mlir::ModuleOp"> {
   let summary = "Flatten statically shaped memrefs to 1-D with row-major addressing";
   let description = [{

@@ -41,6 +41,7 @@ int main(int argc, char **argv) {
   mlir::memref::registerMemRefPasses();  // fold-memref-alias-ops, ...
   mlir::arith::registerArithPasses();    // arith-expand, ...
   oasis::registerOASISTransformsPasses();
+  oasis::registerApproxMathPass();
 
   return mlir::asMainReturnCode(
       mlir::MlirOptMain(argc, argv, "OASIS optimizer driver\n", registry));

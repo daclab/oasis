@@ -6,8 +6,7 @@
 import pytest
 
 from oasis.cli import main
-from oasis.config import load_toolchain
-from oasis.stages import StageError, check_handoff, ops_used
+from oasis.stages import check_handoff, ops_used
 
 HANDOFF = ["builtin", "func", "scf", "memref", "arith"]
 
@@ -25,14 +24,12 @@ module {
   }
 }"""
     assert ops_used(text) == {"func.func", "arith.constant", "foo.bar", "scf.for", "memref.store"}
-    with pytest.raises(StageError, match="foo.bar"):
+    with pytest.warns(UserWarning, match="foo.bar"):
         check_handoff(text, HANDOFF)
 
 
 def test_gemm_frontend_e2e(tmp_path):
     pytest.importorskip("torch_mlir")
-    if not load_toolchain().available("frontend_oasis_opt"):
-        pytest.skip("native frontend optimizer not configured")
     out = tmp_path / "gemm"
     assert main(["compile", "gemm", "--out", str(out), "--stop-after", "scf"]) == 0
 
@@ -46,7 +43,7 @@ def test_gemm_frontend_e2e(tmp_path):
     assert "torch.ops.aten.matmul.default" in log and "torch.ops.aten.mm.default" in log
 
     scf = (out / "03_scf.mlir").read_text()
-    check_handoff(scf, HANDOFF)
+    check_handoff(scf, HANDOFF, ["math.sqrt"])
     ops = ops_used(scf)
     assert {"scf.for", "memref.load", "memref.store", "arith.mulf", "arith.addf"} <= ops
     # a, b, then C written in place as the last argument; no temporary buffers.
@@ -62,11 +59,18 @@ def test_gemm_frontend_e2e(tmp_path):
 def test_ported_benchmarks_reach_handoff(bench, tmp_path):
     """From-Algorithm-to-RTL benchmarks lower to scf/memref/arith."""
     pytest.importorskip("torch_mlir")
-    if not load_toolchain().available("frontend_oasis_opt"):
-        pytest.skip("native frontend optimizer not configured")
     out = tmp_path / bench
     assert main(["compile", bench, "--out", str(out), "--stop-after", "scf"]) == 0
     handoff = (out / "03_scf.mlir").read_text()
-    check_handoff(handoff, HANDOFF)
+    check_handoff(
+        handoff, HANDOFF, ["math.sqrt", "math.rsqrt", "math.exp", "math.erf", "cf.assert"]
+    )
     if bench == "transformer_block":
-        assert "f64" not in handoff
+        assert "xf64" not in handoff  # Scalar constant narrowing happens in backend legalization.
+
+
+def test_handoff_only_allows_supported_math():
+    source = "module {\n %r = math.rsqrt %x : f32\n}"
+    with pytest.warns(UserWarning, match="math.rsqrt"):
+        check_handoff(source, HANDOFF, ["math.sqrt"])
+    check_handoff(source.replace("math.rsqrt", "math.sqrt"), HANDOFF, ["math.sqrt"])

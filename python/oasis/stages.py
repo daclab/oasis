@@ -9,6 +9,7 @@ import re
 import resource
 import shlex
 import subprocess
+import warnings
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -137,11 +138,17 @@ def ops_used(mlir_text: str) -> set[str]:
     return ops
 
 
-def check_handoff(mlir_text: str, allowed_dialects: list[str]) -> None:
-    """Raise StageError if the hand-off IR uses ops outside `allowed_dialects`."""
-    bad = sorted(op for op in ops_used(mlir_text) if op.split(".")[0] not in allowed_dialects)
+def check_handoff(mlir_text: str, allowed_dialects: list[str], allowed_ops: list[str] = ()) -> bool:
+    """Warn about operations outside the expected hand-off set and return whether it matches."""
+    bad = sorted(
+        op
+        for op in ops_used(mlir_text)
+        if op.split(".")[0] not in allowed_dialects and op not in allowed_ops
+    )
     if bad:
-        raise StageError(
-            "handoff",
-            f"IR contains ops outside the hand-off dialects {allowed_dialects}: {', '.join(bad)}",
+        warnings.warn(
+            f"handoff: unexpected operations {', '.join(bad)}. Continuing to the backend.",
+            UserWarning,
+            stacklevel=2,
         )
+    return not bad

@@ -23,12 +23,10 @@ runner = "inprocess"
 [tools]
 # Frontend (only used when [frontend].runner = "mlir-opt")
 frontend_mlir_opt = "mlir-opt"
-frontend_oasis_opt = "build/frontend/oasis-frontend-opt"
 
 # Backend: CIRCT (its own LLVM) and the Calyx compiler
 circt_opt = "circt-opt"
 circt_translate = "circt-translate"
-hlstool = "hlstool"
 calyx = "calyx"
 # OASIS's own optimizer (C++, built against CIRCT's LLVM). Repo-relative paths are allowed.
 oasis_opt = "build/cmake/bin/oasis-opt"

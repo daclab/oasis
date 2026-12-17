@@ -14,6 +14,8 @@
 
 namespace oasis {
 
+void registerApproxMathPass();
+
 #define GEN_PASS_DECL
 #include "oasis/Transforms/Passes.h.inc"
 

@@ -14,8 +14,9 @@
 
 [pipeline]
 name = "v0"
-# The hand-off file (last frontend stage) may contain only ops from these dialects.
+# Expected hand-off operations. Unexpected operations warn and continue to the backend.
 handoff_dialects = ["builtin", "func", "scf", "memref", "arith"]
+handoff_ops = ["math.sqrt", "math.rsqrt", "math.exp", "math.erf", "cf.assert"]
 
 [[stage]]
 name = "linalg"
@@ -46,8 +47,6 @@ kind = "frontend"
 handoff = true
 passes = [
   "lower-affine",
-  # OASIS C++ rewrite dispatched to the separately built frontend optimizer.
-  "oasis-approx-math",
   "canonicalize",
   "cse",
 ]
@@ -67,12 +66,11 @@ passes = [
 #                            the second lower-affine removes the affine.apply the fold creates
 #   arith-expand             arith.maximumf (max-pool) -> cmpf + select; hlstool has no maximumf
 [[stage]]
+# C++ math and embedding legalization runs after the text-only hand-off.
 name = "legalize"
 kind = "tool"
 tool = "oasis_opt"
-# Record the complete module on either side of the HardFloat pass in logs/legalize.log.
-args = ["{in}", "--mlir-print-ir-before=oasis-lower-hardfloat-sqrt",
-        "--mlir-print-ir-after=oasis-lower-hardfloat-sqrt", "--oasis-lower-hardfloat-sqrt", "--oasis-lower-memref-copy", "--lower-affine", "--fold-memref-alias-ops",
+args = ["{in}", "--oasis-approx-math", "--oasis-lower-memref-copy", "--lower-affine", "--fold-memref-alias-ops",
         "--lower-affine", "--arith-expand", "--canonicalize", "--cse", "-o", "{out}"]
 
 # Flatten every memref to 1-D (hlstool needs 1-D memories). OASIS's pass, not CIRCT's
