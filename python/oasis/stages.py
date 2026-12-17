@@ -26,7 +26,7 @@ class StageError(RuntimeError):
 
 @dataclass
 class Workspace:
-    """Output directory for one compilation: <out>/NN_<stage>.mlir and <out>/logs/."""
+    """Final RTL at the output root, stage files in debug/, and logs in logs/."""
 
     out: Path
     dump_all: bool = False
@@ -34,9 +34,11 @@ class Workspace:
     def __post_init__(self) -> None:
         self.out.mkdir(parents=True, exist_ok=True)
         (self.out / "logs").mkdir(exist_ok=True)
+        (self.out / "debug").mkdir(exist_ok=True)
 
     def dump_path(self, index: int, stage: str, ext: str = ".mlir") -> Path:
-        return self.out / f"{index:02d}_{stage}{ext}"
+        directory = self.out if stage == "design" else self.out / "debug"
+        return directory / f"{index:02d}_{stage}{ext}"
 
     def log_path(self, stage: str) -> Path:
         return self.out / "logs" / f"{stage}.log"
@@ -55,7 +57,12 @@ class Workspace:
         A pipeline with different stages numbers them differently, so its files would sit
         next to this run's (07_design.sv and 09_design.sv) and `find` could pick the wrong one.
         """
-        stale = sorted(p for p in self.out.glob("[0-9][0-9]_*") if p.is_file())
+        stale = sorted(
+            p
+            for directory in (self.out, self.out / "debug", self.out / "checkpoints")
+            for p in directory.glob("[0-9][0-9]_*")
+            if p.is_file()
+        )
         for path in stale:
             path.unlink()
         return stale
@@ -63,7 +70,13 @@ class Workspace:
     def find(self, stage: str) -> Path:
         """The output file of `stage` (NN_<stage>.*), or a clear error if it is missing or
         ambiguous."""
-        matches = sorted(self.out.glob(f"[0-9][0-9]_{stage}.*"))
+        # Retain support for output directories compiled with flat paths or the former checkpoints/ directory.
+        matches = sorted(
+            p
+            for directory in (self.out, self.out / "debug", self.out / "checkpoints")
+            for p in directory.glob(f"[0-9][0-9]_{stage}.*")
+            if p.is_file()
+        )
         if not matches:
             raise StageError(
                 stage, f"no output file NN_{stage}.* in {self.out}; run `oasis compile` first"

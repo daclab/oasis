@@ -35,14 +35,14 @@ def test_gemm_frontend_e2e(tmp_path):
 
     assert (out / "inputs.npz").exists() and (out / "golden.npy").exists()
 
-    linalg = (out / "00_linalg.mlir").read_text()
+    linalg = (out / "debug" / "00_linalg.mlir").read_text()
     assert "linalg.matmul" in linalg and "tensor<32x32xf32>" in linalg
 
     # The FX graphs before and after decomposition are logged with the export stage.
     log = (out / "logs" / "linalg.log").read_text()
     assert "torch.ops.aten.matmul.default" in log and "torch.ops.aten.mm.default" in log
 
-    scf = (out / "03_scf.mlir").read_text()
+    scf = (out / "debug" / "03_scf.mlir").read_text()
     check_handoff(scf, HANDOFF, ["math.sqrt"])
     ops = ops_used(scf)
     assert {"scf.for", "memref.load", "memref.store", "arith.mulf", "arith.addf"} <= ops
@@ -61,7 +61,7 @@ def test_ported_benchmarks_reach_handoff(bench, tmp_path):
     pytest.importorskip("torch_mlir")
     out = tmp_path / bench
     assert main(["compile", bench, "--out", str(out), "--stop-after", "scf"]) == 0
-    handoff = (out / "03_scf.mlir").read_text()
+    handoff = (out / "debug" / "03_scf.mlir").read_text()
     check_handoff(
         handoff, HANDOFF, ["math.sqrt", "math.rsqrt", "math.exp", "math.erf", "cf.assert"]
     )

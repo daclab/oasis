@@ -97,7 +97,7 @@ def test_compile_and_tb_generation(tmp_path):
     out = tmp_path / "gemm"
     assert main(["compile", "gemm", "--out", str(out), "--no-tb"]) == 0
     assert (out / "10_design.sv").exists()
-    assert (out / "04_legalize.mlir").exists()  # oasis-opt stage
+    assert (out / "debug" / "04_legalize.mlir").exists()  # oasis-opt stage
     assert not (out / "sim").exists()
     # The tb step writes the Vivado scripts, so it needs the Vivado tool paths to resolve.
     tc = load_toolchain()
@@ -253,7 +253,7 @@ def test_stale_stage_outputs(tmp_path):
         ws.find("design")
     removed = ws.clear_dumps()
     assert [p.name for p in removed] == ["06_futil.futil", "07_design.sv", "09_design.sv"]
-    assert sorted(p.name for p in ws.out.iterdir()) == ["golden.npy", "logs"]
+    assert sorted(p.name for p in ws.out.iterdir()) == ["debug", "golden.npy", "logs"]
 
 
 def test_synth_scripts_drop_stale_reports(tmp_path):
@@ -403,7 +403,28 @@ def test_layer_norm_uses_hardfloat_sqrt(tmp_path):
         pytest.skip("CIRCT/Calyx tools not configured")
     out = tmp_path / "layer_norm"
     assert main(["compile", "layer_norm", "--out", str(out), "--stop-after", "futil"]) == 0
-    assert "math.sqrt" in (out / "04_legalize.mlir").read_text()
-    futil = (out / "08_futil.futil").read_text()
+    assert "math.sqrt" in (out / "debug" / "04_legalize.mlir").read_text()
+    futil = (out / "debug" / "08_futil.futil").read_text()
     assert ".sqrtOp = 1'b1" in futil
     assert ".sqrtOp = 1'd0" in futil
+
+
+def test_workspace_checkpoint_layout_and_legacy_lookup(tmp_path):
+    from oasis.stages import Workspace
+
+    ws = Workspace(tmp_path)
+    checkpoint = ws.dump_path(9, "verilog", ".sv")
+    assert checkpoint == tmp_path / "debug" / "09_verilog.sv"
+    checkpoint.write_text("raw RTL")
+    assert ws.find("verilog") == checkpoint
+    final = ws.dump_path(10, "design", ".sv")
+    assert final == tmp_path / "10_design.sv"
+    final.write_text("final RTL")
+    legacy = tmp_path / "03_scf.mlir"
+    legacy.write_text("legacy IR")
+    assert ws.find("scf") == legacy
+    former = tmp_path / "checkpoints" / "08_futil.futil"
+    former.parent.mkdir()
+    former.write_text("legacy checkpoint")
+    assert ws.find("futil") == former
+    assert set(ws.clear_dumps()) == {checkpoint, final, legacy, former}

@@ -151,7 +151,8 @@ All outputs of a run go to `out/<benchmark>_<size>/`:
 
 | Path | Contents |
 |---|---|
-| `NN_<stage>.*` | IR of every stage, ending with `10_design.sv` (the RTL) |
+| `10_design.sv` | Final simulation RTL with correctness repairs applied |
+| `debug/NN_<stage>.*` | Intermediate MLIR, Calyx and raw Verilog stage dumps |
 | `inputs.npz`, `golden.npy` | Inputs and the expected output from PyTorch |
 | `sim/` | Testbench, memory files, simulation log (`sim.log`) and simulated output |
 | `synth/` | Synthesis RTL and scripts: Vivado (`run_synth.sh`, `utilization.rpt`, `timing.rpt`) or Yosys (`run_yosys.sh`, `stat.json`, `netlist.v`) |

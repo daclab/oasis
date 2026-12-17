@@ -137,6 +137,9 @@ def cmd_compile(args: argparse.Namespace) -> int:
             return 0
 
     print(f"done: outputs in {ws.out}")
+    print(f"RTL: {ws.find('design')}")
+    print(f"checkpoints: {ws.out}/debug/NN_<stage>.*")
+    print(f"stage logs: {ws.out}/logs/<stage>.log")
     if not args.tb:
         return 0
     print("testbench:")
@@ -145,7 +148,8 @@ def cmd_compile(args: argparse.Namespace) -> int:
         return rc
     # Vivado runs, only when asked for: they are slow.
     if args.sim:
-        print("simulation (Vivado xsim):")
+        simulator = getattr(args, "simulator", None) or toolchain.simulator
+        print(f"simulation ({simulator}):")
         rc = cmd_sim(args)  # 2 = simulation ran but the check failed; still run synthesis
     if args.synth:
         print(f"synthesis ({_toolchain(args).fpga.synth_tool}):")
@@ -207,11 +211,13 @@ def cmd_tb(args: argparse.Namespace) -> int:
     print(f"testbench: {sim_dir}/tb.sv   ({tc.fpga.clock_mhz:g} MHz clock)")
     output_arg = f" --out {shlex.quote(str(ws.out))}"
     check = f"oasis check {bench.name} --size {bench.size}{output_arg}"
-    for name, script in sim_scripts.items():
-        print(f"simulate ({name}): bash {script}    then: {check}")
-    if not sim_scripts:
-        print("simulate:  no simulator found (xsim or verilator); see `oasis tools`")
+    simulator = getattr(args, "simulator", None) or tc.simulator
+    if simulator in sim_scripts:
+        print(f"simulate ({simulator}): bash {sim_scripts[simulator]}    then: {check}")
+    else:
+        print(f"simulate: {simulator} not found; see `oasis tools`")
     if synth_script:
+        print(f"synthesis RTL: {synth_sv}")
         print(
             f"synthesis ({tool}): bash {synth_script}    "
             f"then: oasis report {bench.name} --size {bench.size} --synth-tool {tool}{output_arg}"
