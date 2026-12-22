@@ -9,8 +9,9 @@ SPDX-License-Identifier: MIT
 
 OASIS is an open-source compiler that lowers PyTorch models to synthesizable RTL for FPGAs and ASICs. It is built on [MLIR](https://mlir.llvm.org/) and [CIRCT](https://circt.llvm.org/), and it keeps the whole flow inside a multi-level IR stack instead of handing generated C/C++ to a high-level synthesis (HLS) tool. The project aims to give users with little or no hardware optimization experience a simple, push-button workflow for turning AI models into optimized hardware accelerators.
 
-> **Status: early development (v0.4.0).** GEMM, ReLU, FFNN, and K3MM small-size RTL simulations passed against PyTorch using Verilator 5.052 on 2026-10-09. Yosys is the default synthesis backend and exports a gate-level netlist; Vivado is selectable with `--synth-tool vivado`. Netlist simulation remains pending. Interfaces and pass pipelines will change.
-> v0.4.0 adds f32 LayerNorm using Berkeley HardFloat square root and division, and enables the pre-LayerNorm transformer block. Both small RTL benchmarks passed against PyTorch with the v0 pipeline and Verilator 5.052 on 2026-12-15.
+> **OASIS v0.5.0 · Early development.** Small f32 transformer encoder, decoder with cross-attention, and causal transformer blocks pass RTL simulation against PyTorch. The two-layer Tiny LLM also passes from token IDs to next-token logits, with zero mismatches across the tested outputs.
+>
+> This release adds C++ backend lowering for PyTorch GELU and token embedding lookup. The encoder and decoder benchmarks use GELU in their feed-forward layers. Tiny LLM synthesis is still pending.
 
 ---
 
@@ -187,14 +188,14 @@ Use `oasis list` to see all registered benchmarks and sizes.
 | `resnet_block` | f32 | ResNet residual block | **PASS** |
 | `resnet_down` | f32 | ResNet downsampling residual block | **PASS** |
 | `resnet_head` | f32 | ResNet classifier head | **PASS** |
-| `resnet18` | f32 | Full ResNet-18; 32×32 (`small`) or 224×224 (`large`) input images | **WIP** |
-| `tiny_llm` | f32 | Decoder-only LLM: token/position embeddings, 2 causal blocks, LM head; input = token ids | **WIP** |
+| `resnet18` | f32 | Full ResNet-18 with 32×32 input images (`small`) | **PASS** |
+| `tiny_llm` | f32 | Decoder-only LLM: token/position embeddings, 2 causal blocks, LM head; input = token ids | **PASS** |
 
-**PASS** refers to small-size RTL simulation checked against PyTorch. **FAIL** records a saved comparison failure. **WIP** means verification is pending. Recorded v0 pipeline results used Verilator 5.052: GEMM, ReLU, FFNN, and K3MM on 2026-10-09; small attention on 2026-10-21 (0/512 mismatches). The saved small ResNet stem, residual block, and downsampling block checks passed with XSim. Medium attention and attention synthesis remain unverified. Synthesized-netlist simulation remains pending.
+**PASS** refers to small-size RTL simulation checked against PyTorch. **FAIL** records a saved comparison failure. **WIP** means verification is pending. Recorded v0 pipeline results used Verilator 5.052: GEMM, ReLU, FFNN, and K3MM on 2026-10-09; small attention on 2026-10-21 (0/512 mismatches). The saved small ResNet stem, residual block, and downsampling block checks passed with XSim. Medium attention verification remains pending. Synthesized-netlist simulation remains pending.
 
 On 2026-12-15, the v0 HardFloat builds of small `layer_norm` and `transformer_block` passed Verilator 5.052 with zero mismatches across 512 outputs each. The medium transformer block generated RTL. Its simulation remains unverified.
 
-On 2026-12-15, v0 standalone `gelu` and `embedding_lookup` passed Verilator 5.052 against PyTorch. GELU completed in 59,791 cycles with maximum absolute error 4.77e-7. Embedding lookup completed in 356 cycles with exact output agreement. The small `tiny_llm` generated simulation RTL, synthesis RTL, testbench memory files and run scripts in `out/tiny_llm_guarded/`. Its RTL simulation and synthesis remain unverified.
+On 2026-12-15, v0 standalone `gelu` and `embedding_lookup` passed Verilator 5.052 against PyTorch. GELU completed in 59,791 cycles with maximum absolute error 4.77e-7. Embedding lookup completed in 356 cycles with exact output agreement. The small `tiny_llm` passed against PyTorch with the v0 pipeline and Verilator 5.052 on 2026-12-22. It completed in 36,115,868 cycles with zero mismatches and maximum absolute error 7.15e-7. Its Yosys synthesis remains pending.
 
 To rebuild and check the standalone operations:
 
@@ -206,7 +207,7 @@ for bench in gelu embedding_lookup; do
 done
 ```
 
-On 2026-12-15, the small encoder and decoder blocks passed the v0 pipeline with Verilator 5.052, with zero mismatches across 32 outputs each. The encoder completed in 263,415 cycles and the decoder in 468,040 cycles. The decoder includes encoder cross-attention.
+On 2026-12-15, the small encoder and decoder blocks passed the v0 pipeline with Verilator 5.052, with zero mismatches across 32 outputs each. The encoder completed in 263,415 cycles and the decoder in 468,040 cycles. The decoder includes cross-attention to a separate encoder output.
 
 The frontend hand-off expects builtin, func, scf, memref and arith operations, plus the math and assertion operations consumed by backend legalization. Unexpected operations produce a warning and continue to backend lowering. Reciprocal square root becomes `math.sqrt` followed by f32 division. The Calyx stage invokes `circt-opt --lower-scf-to-calyx`. The earlier hlstool driver invoked this same core conversion but omitted math dialect registration.
 

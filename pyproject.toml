@@ -7,7 +7,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "oasis"
-version = "0.4.0"
+version = "0.5.0"
 description = "OASIS: lower PyTorch models to synthesizable RTL via MLIR and CIRCT"
 readme = "README.md"
 license = { text = "MIT" }
